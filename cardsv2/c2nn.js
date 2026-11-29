@@ -10,7 +10,7 @@ const lg=x=>Math.log1p(x)/4;
 function feats(){ const s=S(),x=s.stats(),c=s.castes(),t=s.tick/63000; const pw=pend();
   return [t,Math.sin(2*Math.PI*s.tick/9000),Math.cos(2*Math.PI*s.tick/9000),x.brood/5,x.clay/10,x.leaves/Math.max(10,x.leafCapacity),Math.min(1,x.fungus/100),
     lg(rooms(42).length),lg(rooms(44).length),lg(rooms(3).length),lg(rooms(43).length),lg(rooms(4).length),
-    pw.filter(w=>w.kind===2).length/5,pw.filter(w=>w.kind===1).length/2,lg(c.digger),lg(c.leafcutter),lg(c.farmer),B.noClay&&s.tick-B.noClay<1500?1:0,s.digLevel(),lg(x.leaves)] }
+    pw.filter(w=>w.kind===2).length/5,pw.filter(w=>w.kind===1).length/2,lg(c.digger),lg(c.leafcutter),lg(c.farmer),B.noClay&&s.tick-B.noClay<1500?1:0,(s.digLevel?s.digLevel():3),lg(x.leaves)] }
 const I=20,H=net.W1.length,O=net.W2.length;
 function fwd(v){ const h=net.W1.map(r=>{let a=r[I];for(let i=0;i<I;i++)a+=r[i]*v[i];return Math.tanh(a)}); return net.W2.map(r=>{let a=r[H];for(let i=0;i<H;i++)a+=r[i]*h[i];return Math.tanh(a)}) }
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
