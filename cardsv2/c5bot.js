@@ -244,11 +244,11 @@ function combat(){ const c=B.cfg,s=S(),u=s.unlocks,x=st(); B.combatOn=s.tick>=c.
   if(!B.combatOn){ if(c.solCap&&s.tick<c.solCapEnd&&x.brood>=s.eggCapacity()&&x.leaves>=2+(c.solCap>1?2:0)&&!pendRooms().some(w=>w.room===49)) return place(49,(x0,y0,w,h)=>dRoyal(x0,y0,w,h)*c.cD); return false }
   if(s.tick>c.cEnd) return false;
   if(pendRooms().filter(w=>UNITS.some(q=>q[0]===w.room)).length>=c.cPend) return false;
-  const avail=UNITS.filter(q=>(!q[1]||u.unlocked.has(q[1]))&&(q[0]!==49||c.cSol));
+  let avail=UNITS.filter(q=>(!q[1]||u.unlocked.has(q[1]))&&(q[0]!==49||c.cSol)); if(c.mFirst) avail=[...avail.filter(q=>q[0]===54),...avail.filter(q=>q[0]!==54)];
   for(const q of avail){ if(q[4]<c.cMinPow&&q[0]!==49) continue; if(q[0]===49&&s.tick<c.cSolAt&&!(c.cSol===2&&x.brood>=s.eggCapacity()-c.cSolGap)) continue;
     if(x.brood>=q[2]&&x.fungus>=q[3]&&x.leaves-(q[0]===49?c.cLeafRes:0)>=q[5]) return place(q[0],(x0,y0,w,h)=>dRoyal(x0,y0,w,h)*c.cD) }
   return false }
-function manage(){ if(B.pre) B.pre(); research(); digSeeds(); combat(); const w=strongDig(); if(w==='wait'){ B.hs=B.hs??S().tick } else B.hs=null; B.hold=w==='wait'&&B.cfg.sdHold&&S().tick-B.hs<B.cfg.holdMax; if(!B.hold) build(); digClay() }
+function manage(){ if(B.pre) B.pre(); research(); if(B.cfg.clayFirst&&st().clay<B.cfg.clayFirst&&S().tick<(B.cfg.clayFirstEnd||1e9)){ const m=B.cfg.maxTun; B.cfg.maxTun=m+(B.cfg.clayTun||1); digClay(); B.cfg.maxTun=m } digSeeds(); combat(); const w=strongDig(); if(w==='wait'){ B.hs=B.hs??S().tick } else B.hs=null; B.hold=w==='wait'&&B.cfg.sdHold&&S().tick-B.hs<B.cfg.holdMax; if(!B.hold) build(); digClay() }
 
 window.__runC2=async(maxTicks)=>{ maxTicks=maxTicks??B.cfg.end; const myId=(B.runId=(B.runId||0)+1); B.done=false; try{
   while(!B.stop && B.runId===myId && S().tick<maxTicks){
