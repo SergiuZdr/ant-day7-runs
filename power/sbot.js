@@ -27,7 +27,7 @@ B.cfg=Object.assign({end:63000,
   lsMax:200,
   ovf:1, ddMax:30, phero:2, phSap:2, phSapHold:0, phSapAt:6000, phSapStall:6000,
   pendN:{}, grpPen:40, grpFarm:2, phSpace:3, phNear:0.5, holdMax:3000, pits:0, resAt:0, fungusRes:0, seedTun:1, pitHold:0,
-  loc:1, res:1, plan:[['combat-army',5]], sapBuf:2, rerollKeep:1, revealKeep:0, cStarEnd:50000, cWait:1, eggSt:0, sp:24, spEnd:60000, spPend:2, spLs:3, spW:3, spHold:0, cAt:20000, cEggKeep:3, farmLeaf:0.8, cEnd:62000, cPend:3, cMinPow:4, cWaitUntil:45000, cFz:0, cFall:1, cD:0.05, dW:0.3, fF:3, frW:0.4, farmMinD:1, ddOut:12,
+  loc:1, res:1, plan:[['combat-army',5]], sapBuf:2, rerollKeep:1, revealKeep:0, cStarEnd:50000, cWait:1, sepTun:0, eggSt:0, sp:24, spEnd:60000, spPend:2, spLs:3, spW:3, spHold:0, cAt:20000, cEggKeep:3, farmLeaf:0.8, cEnd:62000, cPend:3, cMinPow:4, cWaitUntil:45000, cFz:0, cFall:1, cD:0.05, dW:0.3, fF:3, frW:0.4, farmMinD:1, ddOut:12,
   ent:0, entAt:0, entMin:0, entW:1, up2:null, up2At:0, up2N:1, up2Hold:0, up2End:63000, lsx:[], lsxNear:0, fsN:0, fsF:0.7, fsEnd:30000, fsAt:0, fsLeaf:0, clayAfter:0, clayTo:6, clayEnd:12000, farmEarly:0, farmEarlyEnd:15000, bankF:0, bankFarm:16, bankLs:0, lcdEnd:1e9, solCap:0, solCapEnd:1e9,
   cSol:1, cSolAt:0, cSolGap:0, cLeafRes:0, sd:0, sdAt:6000, sdHold:1, covW:0.15, // Strong Digging levels on digger dens; hold clay for it
 },B.cfg||{});
@@ -64,7 +64,11 @@ function place(room,scoreFn){ const [w,h]=SZ[room]; const c=[];
   return false }
 const isDug=v=>v===-3||v>=0;
 function digTo(targets,tag){ const s=S(), g=G(), P=s.pheromones, L=9;
-  const pendT=pendingWorks().filter(w=>w.kind===1).length; if(pendT>=B.cfg.maxTun) return 0;
+  B.tid=B.tid||{}; const ids=B.tid[tag]=B.tid[tag]||new Set();
+  const pendT=B.cfg.sepTun?pendingWorks().filter(w=>w.kind===1&&ids.has(w.id)).length:pendingWorks().filter(w=>w.kind===1).length;
+  const cap=B.cfg.sepTun?(tag==='stun'?B.cfg.seedTun:B.cfg.maxTun):B.cfg.maxTun; if(pendT>=cap) return 0;
+  const n0=s.nest.works.length; const r0=digTo0(targets,tag); if(r0===1) for(const w of s.nest.works.slice(n0)) ids.add(w.id); return r0 }
+function digTo0(targets,tag){ const s=S(), g=G(), P=s.pheromones, L=9;
   const ok=(x,y)=>x>=0&&y>=0&&x<V&&y<Y&&g[y*V+x]===-1&&P.contains(x,y)&&s.cellDirt(x,y)<=L;
   B.bad=B.bad||new Map(); const now=s.tick;
   targets=targets.filter(([x,y])=>ok(x,y)&&!((B.bad.get(tag+':'+x+','+y)||0)>now)); if(!targets.length) return -1;
@@ -153,7 +157,7 @@ function planCards(targets){ const u=S().unlocks,t=u.tree,ids=Object.keys(t);
 // ---- shop (card-shop beta): plan = [[id, copies]], copies 1 = unlock only, 5 = 4 stars
 const GRP=(()=>{ const u=S().unlocks,m={}; for(let g=1;g<=4;g++) for(const id of u.tierPool(g)) m[id]=g; return m })();
 const PRICE=id=>S().unlocks.constructor.price(id);
-const have=id=>{ const u=S().unlocks; return u.unlocked.has(id)?1+u.level(id):0 };
+const have=id=>{ const u=S().unlocks; return u.owns(id)?1+u.level(id):0 };
 function sapNeed(){ const u=S().unlocks; let n=0, g=0; for(const [id,k] of B.cfg.plan){ const h=have(id); if(h<k){ n+=(k-h)*PRICE(id); g=Math.max(g,GRP[id]) } }
   // reveals still needed until a slot of tier g exists
   let r=u.shopRank; const T=u.constructor; while(g&&!u.slotTiers(Math.min(16,r+1)).includes(g)&&r<15){ n+=r+1; r++ }
@@ -167,7 +171,7 @@ function research(){ const c=B.cfg,s=S(),u=s.unlocks; if(s.tick<c.resAt) return 
     return false }
   return false }
 function digSeeds(){ const c=B.cfg,s=S(),u=s.unlocks; if(s.tick<c.resAt) return 0; const left=sapNeed();
-  if(!left||u.seeds>=left) return 0; const save=c.maxTun; c.maxTun=save+c.seedTun; const r=digTo(seedCells(),'stun'); c.maxTun=save; return r>0?1:0 }
+  if(!left||u.seeds>=left) return 0; const save=c.maxTun; if(!c.sepTun) c.maxTun=save+c.seedTun; const r=digTo(seedCells(),'stun'); c.maxTun=save; return r>0?1:0 }
 function pits(x){ const c=B.cfg; if(!c.pits||!S().unlocks.unlocked.has('build-clay-pit')||rooms(15).length>=c.pits||pendRoom(15)) return false;
   if(x.leaves>=30&&x.fungus>=20) return place(15,(x0,y0,w,h)=>dRoyal(x0,y0,w,h));
   if(x.leafCapacity<31&&x.clay>=2&&!pendRoom(4)) return place(4,lsScore);
