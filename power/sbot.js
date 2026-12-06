@@ -27,7 +27,7 @@ B.cfg=Object.assign({end:63000,
   lsMax:200,
   ovf:1, ddMax:30, phero:2, phSap:2, phSapHold:0, phSapAt:6000, phSapStall:6000,
   pendN:{}, grpPen:40, grpFarm:2, phSpace:3, phNear:0.5, holdMax:3000, pits:0, resAt:0, fungusRes:0, seedTun:1, pitHold:0,
-  loc:1, res:1, plan:[['combat-army',5]], sapBuf:2, rerollKeep:1, revealKeep:0, cStarEnd:50000, eggSt:0, sp:24, spEnd:60000, spPend:2, spLs:3, spW:3, spHold:0, cAt:20000, cEggKeep:3, farmLeaf:0.8, cEnd:62000, cPend:3, cMinPow:4, cWaitUntil:45000, cFz:0, cFall:1, cD:0.05, dW:0.3, fF:3, frW:0.4, farmMinD:1, ddOut:12,
+  loc:1, res:1, plan:[['combat-army',5]], sapBuf:2, rerollKeep:1, revealKeep:0, cStarEnd:50000, cWait:1, eggSt:0, sp:24, spEnd:60000, spPend:2, spLs:3, spW:3, spHold:0, cAt:20000, cEggKeep:3, farmLeaf:0.8, cEnd:62000, cPend:3, cMinPow:4, cWaitUntil:45000, cFz:0, cFall:1, cD:0.05, dW:0.3, fF:3, frW:0.4, farmMinD:1, ddOut:12,
   ent:0, entAt:0, entMin:0, entW:1, up2:null, up2At:0, up2N:1, up2Hold:0, up2End:63000, lsx:[], lsxNear:0, fsN:0, fsF:0.7, fsEnd:30000, fsAt:0, fsLeaf:0, clayAfter:0, clayTo:6, clayEnd:12000, farmEarly:0, farmEarlyEnd:15000, bankF:0, bankFarm:16, bankLs:0, lcdEnd:1e9, solCap:0, solCapEnd:1e9,
   cSol:1, cSolAt:0, cSolGap:0, cLeafRes:0, sd:0, sdAt:6000, sdHold:1, covW:0.15, // Strong Digging levels on digger dens; hold clay for it
 },B.cfg||{});
@@ -159,6 +159,7 @@ function sapNeed(){ const u=S().unlocks; let n=0, g=0; for(const [id,k] of B.cfg
   let r=u.shopRank; const T=u.constructor; while(g&&!u.slotTiers(Math.min(16,r+1)).includes(g)&&r<15){ n+=r+1; r++ }
   return n? n+B.cfg.sapBuf : 0 }
 function research(){ const c=B.cfg,s=S(),u=s.unlocks; if(s.tick<c.resAt) return false;
+  if(c.rankMin&&u.shopRank<c.rankMin&&sapNeed()){ const rp=u.revealPrice; if(rp!=null&&u.seeds>=rp&&cmd({type:'reveal-seed-group'})){ log('rank',u.shopRank); cnt('rank'); return true } return false }
   for(const [id,k] of c.plan){ if(have(id)>=k) continue; const g=GRP[id], pr=PRICE(id);
     if(u.shopOffer.includes(id)){ if(u.seeds>=pr&&cmd({type:'buy-seed-card',id})){ log('buy',id,have(id)); cnt('buy'); (B.at=B.at||{})[id+have(id)]=s.tick; return true } return false }
     if(!u.slotTiers().includes(g)){ const rp=u.revealPrice; if(rp!=null&&u.seeds>=rp+(c.revealKeep?pr:0)&&cmd({type:'reveal-seed-group'})){ log('rank',u.shopRank); cnt('rank'); return true } return false }
@@ -266,7 +267,8 @@ function combat(){ const c=B.cfg,s=S(),u=s.unlocks,x=st(); B.combatOn=s.tick>=c.
   if(pendRooms().filter(w=>UNITS.some(q=>q[0]===w.room)).length>=c.cPend) return false;
   let avail=UNITS.filter(q=>(!q[1]||u.unlocked.has(q[1]))&&(q[0]!==49||c.cSol)); if(c.mFirst) avail=[...avail.filter(q=>q[0]===54),...avail.filter(q=>q[0]!==54)];
   for(const q of avail){ if(q[4]<c.cMinPow&&q[0]!==49) continue; if(q[1]){ const t=(c.plan.find(p=>p[0]===q[1])||[0,1])[1]; if(have(q[1])<t&&s.tick<c.cStarEnd) continue } if(q[0]===49&&s.tick<c.cSolAt&&!(c.cSol===2&&x.brood>=s.eggCapacity()-c.cSolGap)) continue;
-    if(x.brood>=q[2]&&x.fungus>=q[3]&&x.leaves-(q[0]===49?c.cLeafRes:0)>=q[5]) return place(q[0],(x0,y0,w,h)=>dRoyal(x0,y0,w,h)*c.cD) }
+    if(x.brood>=q[2]&&x.fungus>=q[3]&&x.leaves-(q[0]===49?c.cLeafRes:0)>=q[5]) return place(q[0],(x0,y0,w,h)=>dRoyal(x0,y0,w,h)*c.cD);
+    if(c.cWait&&q[0]!==49&&x.fungus>=q[3]&&x.brood<q[2]) return false }
   return false }
 function manage(){ if(B.pre) B.pre(); research();
   { const c=B.cfg,s=S(); B.sap0=B.sap0??s.seeds.length; const got=B.sap0-s.seeds.length;
