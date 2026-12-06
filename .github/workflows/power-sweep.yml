@@ -1,0 +1,44 @@
+name: power-sweep
+on:
+  workflow_dispatch:
+    inputs:
+      seeds: { description: 'Space list of map seeds', default: '1 12345 55917 777' }
+      cfgs: { description: 'JSON array of bot configs', default: '[{}]' }
+      jobs: { description: 'Parallel jobs (max 20)', default: '10' }
+      par: { description: 'Games at once per job', default: '2' }
+      keep: { description: 'Save replays scoring at least this (empty = none)', default: '' }
+      game_url: { description: 'Game URL', default: 'https://beta.antarchitectgame.com/' }
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { matrix: '${{ steps.m.outputs.matrix }}' }
+    steps:
+      - id: m
+        run: |
+          n=$(( ${{ inputs.jobs }} > 20 ? 20 : ${{ inputs.jobs }} ))
+          echo "matrix=$(seq -s, 1 $n | sed 's/^/[/;s/$/]/')" >> "$GITHUB_OUTPUT"
+  run:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy: { fail-fast: false, matrix: { job: '${{ fromJSON(needs.plan.outputs.matrix) }}' } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install --no-audit --no-fund playwright@1.48.2 playwright-core@1.48.2
+      - run: npx playwright install --with-deps chromium
+      - name: Games
+        env:
+          SEEDS: ${{ inputs.seeds }}
+          CFGS: ${{ inputs.cfgs }}
+          JOBS: ${{ inputs.jobs }}
+          JOB: ${{ matrix.job }}
+          PAR: ${{ inputs.par }}
+          KEEP: ${{ inputs.keep }}
+          GAME_URL: ${{ inputs.game_url }}
+          OUT: out/job-${{ matrix.job }}
+        run: node power/cloud.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'job-${{ matrix.job }}', path: out/, if-no-files-found: ignore }
