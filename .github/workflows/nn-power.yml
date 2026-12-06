@@ -1,0 +1,44 @@
+name: nn-power
+on:
+  workflow_dispatch:
+    inputs:
+      seed: { description: 'Map seed', default: '3235' }
+      cfg: { description: 'Base sbot config (JSON)', default: '{"cMinPow":0,"solCap":1,"cEggKeep":3,"sapBuf":2,"plan":[["start-leafcutter-major",3],["combat-trap-jaw",5],["start-leafcutter-major",5]],"cAt":20000,"seedTun":1,"lW":1,"dd":8,"farmMinD":0}' }
+      jobs: { description: 'Parallel islands (max 20)', default: '20' }
+      par: { description: 'Games at once per island', default: '4' }
+      pop: { description: 'Candidates per generation', default: '8' }
+      sigma: { description: 'Mutation size', default: '0.3' }
+      minutes: { description: 'Training minutes per island', default: '300' }
+      start: { description: 'Start policy file in power/ (empty = zero net)', default: '' }
+      game_url: { description: 'Game URL', default: 'https://beta.antarchitectgame.com/' }
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { matrix: '${{ steps.m.outputs.matrix }}' }
+    steps:
+      - id: m
+        run: |
+          n=$(( ${{ inputs.jobs }} > 20 ? 20 : ${{ inputs.jobs }} ))
+          echo "matrix=$(seq -s, 1 $n | sed 's/^/[/;s/$/]/')" >> "$GITHUB_OUTPUT"
+  train:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy: { fail-fast: false, matrix: { job: '${{ fromJSON(needs.plan.outputs.matrix) }}' } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install --no-audit --no-fund playwright@1.48.2 playwright-core@1.48.2
+      - run: npx playwright install --with-deps chromium
+      - name: Train one island
+        env:
+          CHROME: bundled
+          GAME_URL: ${{ inputs.game_url }}
+          RS: ${{ matrix.job }}${{ github.run_number }}7
+          MAXMIN: ${{ inputs.minutes }}
+          START: ${{ inputs.start && format('power/{0}', inputs.start) || '' }}
+        run: node power/es.js ${{ inputs.seed }} '${{ inputs.cfg }}' out/job-${{ matrix.job }} ${{ inputs.par }} ${{ inputs.pop }} ${{ inputs.sigma }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'island-${{ matrix.job }}', path: out/, if-no-files-found: ignore }

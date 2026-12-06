@@ -8,6 +8,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   { const a = await page.evaluate(() => window.__sim.tick); await page.waitForTimeout(1500); const b = await page.evaluate(() => window.__sim.tick); if (a !== b) console.error('NOT PAUSED', a, b) }
   await page.evaluate(async () => { const R = window.ants.replay; let n = 0; while (window.__sim.tick < 600 && n++ < 3000) { const t = window.__sim.tick; await R.step(Math.min(150, 600 - t)); if (window.__sim.tick === t) await new Promise(r => setTimeout(r, 100)) } });
   console.error('build', page.__build, 'start', await page.evaluate(() => window.__sim.tick));
+  if (process.env.NET) await page.evaluate(n => { window.__NN = n }, JSON.parse(fs.readFileSync(process.env.NET, 'utf8')));
   await page.evaluate(`(()=>{${fs.readFileSync(__dirname + '/' + (process.env.BOT || 'sbot') + '.js', 'utf8')}})()`);
   await page.evaluate(([c, e]) => { window.__C2.cfg = Object.assign(window.__C2.cfg, c); window.__runC2(e) }, [cfg, end]);
   let last = 0;
