@@ -3,7 +3,7 @@ const open = require('./open'); const fs = require('fs');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
   const seed = +process.argv[2] || 1, cfg = JSON.parse(process.argv[3] || '{}'), end = +(process.argv[4] || 63000);
-  const { browser, page } = await open(seed); const t0 = Date.now(); setTimeout(() => { console.error('TIMEOUT'); process.exit(2) }, +(process.env.TMO || 600000));
+  const { browser, page } = await open(seed); const t0 = Date.now(); setTimeout(() => { console.error('TIMEOUT'); process.exit(2) }, +(process.env.TMO || 600000)).unref();
   await page.locator('button[aria-label="Pause"]').first().click({ timeout: 5000 }).catch(e => console.error('nopause'));
   { const a = await page.evaluate(() => window.__sim.tick); await page.waitForTimeout(1500); const b = await page.evaluate(() => window.__sim.tick); if (a !== b) console.error('NOT PAUSED', a, b) }
   await page.evaluate(async () => { const R = window.ants.replay; let n = 0; while (window.__sim.tick < 600 && n++ < 3000) { const t = window.__sim.tick; await R.step(Math.min(150, 600 - t)); if (window.__sim.tick === t) await new Promise(r => setTimeout(r, 100)) } });
