@@ -11,6 +11,7 @@ on:
       minutes: { description: 'Training minutes per island', default: '300' }
       start: { description: 'Start policy file in power/ (empty = zero net)', default: '' }
       game_url: { description: 'Game URL', default: 'https://beta.antarchitectgame.com/' }
+      bot_start: { description: 'Tick the bot starts acting', default: '600' }
 jobs:
   plan:
     runs-on: ubuntu-latest
@@ -37,6 +38,7 @@ jobs:
           GAME_URL: ${{ inputs.game_url }}
           RS: ${{ matrix.job }}${{ github.run_number }}7
           MAXMIN: ${{ inputs.minutes }}
+          BOTSTART: ${{ inputs.bot_start }}
           START: ${{ inputs.start && format('power/{0}', inputs.start) || '' }}
         run: node power/es.js ${{ inputs.seed }} '${{ inputs.cfg }}' out/job-${{ matrix.job }} ${{ inputs.par }} ${{ inputs.pop }} ${{ inputs.sigma }}
       - uses: actions/upload-artifact@v4

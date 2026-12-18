@@ -266,7 +266,7 @@ function strongDig(){ const s=S(),c=B.cfg,x=st(); if(!c.sd||9>=c.sd||s.tick<c.sd
 
 // ---- combat (power board): units are rooms; 1 unit per room. cost eggs + fungus.
 const UNITS=[[53,'combat-trap-jaw',3,25,4,0],[54,'combat-marauder',4,30,5,0],[52,'combat-turtle',3,20,3,0],[51,'combat-army',2,15,2,0],[49,null,2,0,1,2]];
-function combat(){ const c=B.cfg,s=S(),u=s.unlocks,x=st(); B.combatOn=s.tick>=c.cAt||c.cEarly>0.5; if(B.combatOn&&c.cHold>0.5) return false;
+function combat(){ const c=B.cfg,s=S(),u=s.unlocks,x=st(); B.combatOn=s.tick>=c.cAt||c.cEarly>0.5; if(!B.combatOn&&c.cAuto&&u.unlocked.has('combat-trap-jaw')){ const fc=x.fungusCapacity||1e9; if(x.clay<2&&x.fungus>=fc-(c.cAutoGap??3)&&x.fungus>=25){ B.combatOn=true; cnt('stuckOn') } } if(B.combatOn&&c.cHold>0.5) return false;
   if(!B.combatOn){ if(c.solCap&&s.tick<c.solCapEnd&&x.brood>=s.eggCapacity()&&x.leaves>=2+(c.solCap>1?2:0)&&!pendRooms().some(w=>w.room===49)) return place(49,(x0,y0,w,h)=>dRoyal(x0,y0,w,h)*c.cD); return false }
   if(s.tick>c.cEnd) return false;
   if(pendRooms().filter(w=>UNITS.some(q=>q[0]===w.room)).length>=c.cPend) return false;
